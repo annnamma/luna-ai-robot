@@ -1,0 +1,43 @@
+from deepface import DeepFace
+from collections import Counter
+import cv2
+
+emotion_buffer = []
+
+def get_emotion(frame):
+
+    global emotion_buffer
+
+    try:
+
+        frame = cv2.resize(frame, (224, 224))
+
+        result = DeepFace.analyze(
+            frame,
+            actions=['emotion'],
+            enforce_detection=False,
+            detector_backend='opencv',
+            silent=True
+        )
+
+        dominant = result[0]['dominant_emotion']
+
+        emotion_buffer.append(dominant)
+
+        if len(emotion_buffer) > 5:
+            emotion_buffer.pop(0)
+
+        stable_emotion = Counter(
+            emotion_buffer
+        ).most_common(1)[0][0]
+
+        return stable_emotion
+
+    except Exception as e:
+
+        print("Emotion error:", e)
+
+        if len(emotion_buffer) > 0:
+            return emotion_buffer[-1]
+
+        return "neutral"
